@@ -9,7 +9,7 @@ import { AssignOfficeModal } from './AssignOfficeModal';
 interface SelectedEmployee {
   id: string;
   name: string;
-  officeid?: number
+  officeids?: string
 }
 
 export default function AdminRecentActivities() {
@@ -123,7 +123,7 @@ export default function AdminRecentActivities() {
                     <Pressable
                       hitSlop={8}
                       onPress={() =>
-                        setSelected({ id: employee.id, name: employee.name, officeid: employee.officeId })
+                        setSelected({ id: employee.id, name: employee.name, officeids: employee.officeId !== undefined ? String(employee.officeId) : undefined })
                       }
                       style={({ pressed }) => [
                         styles.actionBtn,
@@ -147,7 +147,7 @@ export default function AdminRecentActivities() {
             visible={!!selected}
             employeeId={selected.id}
             employeeName={selected.name}
-            officeId={selected.officeid}
+            officeId={selected.officeids}
             onClose={() => setSelected(null)}
           />
         )

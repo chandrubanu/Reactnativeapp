@@ -16,6 +16,7 @@ export enum AppErrorCode {
   BIOMETRIC_NOT_AVAILABLE = 'BIOMETRIC_NOT_AVAILABLE',
   SESSION_EXPIRED = 'SESSION_EXPIRED',
   FORBIDDEN = 'FORBIDDEN',
+  DEVICE_LOCKED = 'DEVICE_LOCKED',
   UNKNOWN = 'UNKNOWN',
 }
 
@@ -34,6 +35,8 @@ export const ERROR_MESSAGES: Record<AppErrorCode, string> = {
   [AppErrorCode.BIOMETRIC_NOT_AVAILABLE]: 'Please set a screen lock (PIN, pattern, password or fingerprint) in your phone settings to punch in.',
   [AppErrorCode.SESSION_EXPIRED]: 'Your session has expired. Please log in again.',
   [AppErrorCode.FORBIDDEN]: 'You do not have permission to access this area.',
+  [AppErrorCode.DEVICE_LOCKED]:
+    'This account is already registered to another device. Please contact your admin to reset the device.',
 
   [AppErrorCode.UNKNOWN]: 'Something went wrong. Please try again.',
 };

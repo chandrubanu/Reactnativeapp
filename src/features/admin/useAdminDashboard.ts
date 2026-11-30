@@ -66,8 +66,8 @@ export function useAllOffices() {
 export function useAssignOffice() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ employeeId, officeId }: { employeeId: string; officeId: number }) =>
-      AdminDashboardRepository.assignOffice(employeeId, officeId),
+    mutationFn: ({ employeeId, officeIds }: { employeeId: string; officeIds: string }) =>
+      AdminDashboardRepository.assignOffice(employeeId, officeIds),
     onSuccess: () => {
       // Refresh the activity list so the table reflects any office change
       queryClient.invalidateQueries({ queryKey: ['admingetAllRecentActivities'] });

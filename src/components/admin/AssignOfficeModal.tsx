@@ -18,36 +18,69 @@ interface Props {
   /** Employee row data */
   employeeId: string;
   employeeName: string;
-  officeId?: number;
+  /** Comma-separated current office IDs, e.g. "1,3,7" */
+  officeId?: string;
   /** Controls visibility */
   visible: boolean;
   onClose: () => void;
+}
+
+/** Parse a comma-separated officeId string into a Set of numbers */
+function parseOfficeIds(raw?: string): Set<number> {
+  if (!raw) return new Set();
+  return new Set(
+    raw
+      .split(',')
+      .map((s) => Number(s.trim()))
+      .filter((n) => !isNaN(n) && n > 0),
+  );
 }
 
 export function AssignOfficeModal({ employeeId, employeeName, officeId, visible, onClose }: Props) {
   const { data: offices = [], isLoading: officesLoading } = useAllOffices();
   const assignMutation = useAssignOffice();
 
-  const [selectedOfficeId, setSelectedOfficeId] = useState<number | null>(
-    officeId ?? null
-  );
+  // Multi-select: set of selected office IDs
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => parseOfficeIds(officeId));
 
-  // Pre-select the current office whenever the modal opens for a (different) employee
+  // Re-seed from prop whenever the modal opens for a (different) employee
   useEffect(() => {
     if (visible) {
-      setSelectedOfficeId(officeId ?? null);
+      setSelectedIds(parseOfficeIds(officeId));
     }
   }, [visible, officeId]);
 
+  const toggleOffice = (id: number) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  };
+
+  /** Comma-separated string of selected IDs, e.g. "1,3,7" */
+  const selectedComma = [...selectedIds].sort((a, b) => a - b).join(',');
+  /** Original comma-separated string (normalized for comparison) */
+  const originalComma = [...parseOfficeIds(officeId)].sort((a, b) => a - b).join(',');
+
+  const hasChanged = selectedComma !== originalComma;
+  const hasSelection = selectedIds.size > 0;
+
   const handleSubmit = async () => {
-    if (selectedOfficeId === null) {
-      toast.warning('No office selected', 'Please choose an office before submitting.');
+    if (!hasSelection) {
+      toast.warning('No office selected', 'Please choose at least one office before submitting.');
       return;
     }
     try {
-      await assignMutation.mutateAsync({ employeeId, officeId: selectedOfficeId });
-      toast.success('Office Assigned', `${employeeName} has been assigned to the selected office.`);
-      setSelectedOfficeId(null);
+      await assignMutation.mutateAsync({ employeeId, officeIds: selectedComma });
+      toast.success(
+        'Office Assigned',
+        `${employeeName} has been assigned to ${selectedIds.size} office${selectedIds.size > 1 ? 's' : ''}.`,
+      );
       onClose();
     } catch (e: any) {
       toast.error('Assignment Failed', e?.message ?? 'Could not assign office. Please try again.');
@@ -55,17 +88,11 @@ export function AssignOfficeModal({ employeeId, employeeName, officeId, visible,
   };
 
   const handleClose = () => {
-    setSelectedOfficeId(null);
     onClose();
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      onRequestClose={handleClose}
-    >
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={handleClose}>
       {/* Backdrop */}
       <Pressable style={styles.backdrop} onPress={handleClose}>
         {/* Stop tap-through on the card itself */}
@@ -86,9 +113,17 @@ export function AssignOfficeModal({ employeeId, employeeName, officeId, visible,
             </Pressable>
           </View>
 
-          {/* ── Office dropdown list ──────────────────────────────────── */}
-          <Text style={styles.sectionLabel}>SELECT OFFICE</Text>
+          {/* ── Section label + selection count ───────────────────────── */}
+          <View style={styles.sectionLabelRow}>
+            <Text style={styles.sectionLabel}>SELECT OFFICES</Text>
+            {selectedIds.size > 0 && (
+              <View style={styles.countBadge}>
+                <Text style={styles.countBadgeText}>{selectedIds.size} selected</Text>
+              </View>
+            )}
+          </View>
 
+          {/* ── Office list (multi-select checkboxes) ─────────────────── */}
           {officesLoading ? (
             <ActivityIndicator color={colors.primary} style={{ marginVertical: spacing.lg }} />
           ) : offices.length === 0 ? (
@@ -100,17 +135,22 @@ export function AssignOfficeModal({ employeeId, employeeName, officeId, visible,
               bounces={false}
             >
               {offices.map((office) => {
-                const isSelected = selectedOfficeId === Number(office.centerId);
-                const isCurrent = officeId !== undefined && officeId === Number(office.centerId);
+                const id = Number(office.centerId);
+                const isSelected = selectedIds.has(id);
+                const isCurrent =
+                  officeId !== undefined && parseOfficeIds(officeId).has(id);
                 return (
                   <Pressable
                     key={office.centerId}
                     style={[styles.officeItem, isSelected && styles.officeItemSelected]}
-                    onPress={() => setSelectedOfficeId(Number(office.centerId))}
+                    onPress={() => toggleOffice(id)}
                   >
                     <View style={styles.officeItemLeft}>
-                      <View style={[styles.radioDot, isSelected && styles.radioDotSelected]}>
-                        {isSelected && <View style={styles.radioDotInner} />}
+                      {/* Checkbox */}
+                      <View style={[styles.checkbox, isSelected && styles.checkboxSelected]}>
+                        {isSelected && (
+                          <Ionicons name="checkmark" size={12} color="#fff" />
+                        )}
                       </View>
                       <View style={{ flex: 1, minWidth: 0 }}>
                         <View style={styles.officeCodeRow}>
@@ -128,13 +168,22 @@ export function AssignOfficeModal({ employeeId, employeeName, officeId, visible,
                         </Text>
                       </View>
                     </View>
-                    {isSelected && (
-                      <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
-                    )}
                   </Pressable>
                 );
               })}
             </ScrollView>
+          )}
+
+          {/* ── Selected summary strip ────────────────────────────────── */}
+          {selectedIds.size > 0 && (
+            <View style={styles.summaryStrip}>
+              <Text style={styles.summaryText} numberOfLines={2}>
+                {offices
+                  .filter((o) => selectedIds.has(Number(o.centerId)))
+                  .map((o) => o.centerCode)
+                  .join(', ')}
+              </Text>
+            </View>
           )}
 
           {/* ── Actions ──────────────────────────────────────────────── */}
@@ -145,9 +194,10 @@ export function AssignOfficeModal({ employeeId, employeeName, officeId, visible,
             <Pressable
               style={[
                 styles.submitBtn,
-                (selectedOfficeId === null || selectedOfficeId === (officeId ?? -1) || assignMutation.isPending) && styles.submitBtnDisabled,
+                (!hasSelection || !hasChanged || assignMutation.isPending) &&
+                styles.submitBtnDisabled,
               ]}
-              disabled={selectedOfficeId === null || selectedOfficeId === (officeId ?? -1) || assignMutation.isPending}
+              disabled={!hasSelection || !hasChanged || assignMutation.isPending}
               onPress={handleSubmit}
             >
               {assignMutation.isPending ? (
@@ -155,7 +205,9 @@ export function AssignOfficeModal({ employeeId, employeeName, officeId, visible,
               ) : (
                 <>
                   <Ionicons name="save-outline" size={14} color="#fff" />
-                  <Text style={styles.submitText}>Assign</Text>
+                  <Text style={styles.submitText}>
+                    Assign{selectedIds.size > 1 ? ` (${selectedIds.size})` : ''}
+                  </Text>
                 </>
               )}
             </Pressable>
@@ -180,7 +232,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderRadius: radii.md,
     overflow: 'hidden',
-    // Shadow
     ...(Platform.OS === 'web'
       ? ({ boxShadow: '0 8px 32px rgba(0,0,0,0.18)' } as any)
       : {
@@ -214,14 +265,30 @@ const styles = StyleSheet.create({
   closeBtn: { padding: 4 },
 
   // ── List
+  sectionLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+  },
   sectionLabel: {
     fontSize: 9,
     fontWeight: '700',
     color: colors.textSecondary,
     letterSpacing: 0.8,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
+  },
+  countBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+  },
+  countBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#fff',
   },
   listScroll: {
     maxHeight: 260,
@@ -254,23 +321,23 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     flex: 1,
   },
-  radioDot: {
+
+  // Checkbox (replaces radio dot)
+  checkbox: {
     width: 18,
     height: 18,
-    borderRadius: 9,
+    borderRadius: 4,
     borderWidth: 2,
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
   },
-  radioDotSelected: { borderColor: colors.primary },
-  radioDotInner: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  checkboxSelected: {
+    borderColor: colors.primary,
     backgroundColor: colors.primary,
   },
+
   officeCode: {
     fontSize: 13,
     fontWeight: '700',
@@ -299,6 +366,22 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: 1,
     maxWidth: 280,
+  },
+
+  // ── Summary strip
+  summaryStrip: {
+    marginHorizontal: spacing.md,
+    marginTop: 4,
+    padding: spacing.sm,
+    borderRadius: radii.sm,
+    backgroundColor: colors.primaryLight,
+    borderWidth: 1,
+    borderColor: colors.primary + '40',
+  },
+  summaryText: {
+    fontSize: 11,
+    color: colors.primary,
+    fontWeight: '600',
   },
 
   // ── Actions
@@ -333,4 +416,3 @@ const styles = StyleSheet.create({
   submitBtnDisabled: { backgroundColor: '#A9B6D6' },
   submitText: { fontSize: 13, fontWeight: '700', color: '#fff' },
 });
-

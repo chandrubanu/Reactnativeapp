@@ -22,7 +22,7 @@ export interface IAdminDashboardRepository {
   /** Download attendance CSV for the given office + date. Triggers a browser file download. */
   exportAttendanceCsv(officeId: string, date: string, month: number, year: number, search?: string): Promise<void>;
   /** Assign an employee to an office — POST /api/admin/employees/:employeeId/office */
-  assignOffice(employeeId: string, officeId: number): Promise<void>;
+  assignOffice(employeeId: string, officeIds: string): Promise<void>;
   /** Fetch all offices (no role guard needed for dropdown population) */
   getAllOffices(): Promise<CenterSettings[]>;
 }
@@ -214,12 +214,16 @@ class MockAdminDashboardRepository implements IAdminDashboardRepository {
     }));
   }
 
-  async assignOffice(employeeId: string, officeId: number): Promise<void> {
+  async assignOffice(employeeId: string, officeIds: string): Promise<void> {
+    const officeIdsArray = officeIds.split(',').map(Number);
+
     await authFetch<void>(
       `/api/admin/employees/${employeeId}/office`,
       {
         method: 'PUT',
-        body: JSON.stringify({ officeId }),
+        body: JSON.stringify({
+          officeIds: officeIdsArray
+        }),
       }
     );
   }

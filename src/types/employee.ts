@@ -12,7 +12,11 @@ export interface Employee {
   defaultShiftId: string;
   biometricEnabled: boolean;
   avatarUrl?: string;
-  /** Full office/geofence data returned by /api/employees/me — no extra API call needed. */
-  office?: OfficeLocation;
+  /**
+   * All offices/geofences the employee is assigned to, returned by
+   * /api/employees/me. The employee can punch in from any of these locations.
+   * No extra API call needed — data is embedded in the login response.
+   */
+  offices?: OfficeLocation[];
   //isNew: boolean;
 }

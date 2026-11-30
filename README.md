@@ -1,128 +1,223 @@
-# FootPro — Employee Attendance App
+# FootPro — Employee Attendance Management
 
-A full front-end skeleton for the FootPro attendance app: Expo + TypeScript,
-React Navigation, TanStack Query, Zustand, React Hook Form + Zod, mock
-repositories for everything (auth, locations, shifts, attendance, dashboard)
-so the UI runs end-to-end with realistic dummy data before any backend exists.
+<p align="center">
+  <img src="./assets/fulllogo.jpg" alt="FootPro Logo" height="80" />
+</p>
 
-## Quick start
+<p align="center">
+  A cross-platform attendance management solution built with <strong>Expo</strong> + <strong>React Native</strong>, featuring GPS geofencing, biometric verification, and a real-time admin console.
+</p>
 
-```bash
-npm install
-npx expo install --fix   # aligns every Expo-managed package to your installed SDK version
-  npx expo start
-```
+<p align="center">
+  <img src="https://img.shields.io/badge/Expo-SDK%2057-000020?logo=expo" />
+  <img src="https://img.shields.io/badge/React%20Native-0.86-61DAFB?logo=react" />
+  <img src="https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript" />
+  <img src="https://img.shields.io/badge/NativeWind-4.x-06B6D4?logo=tailwindcss" />
+</p>
 
-> **Note on Expo Go SDK compatibility:** Expo Go on your phone only supports one SDK
-> major version at a time, and Expo ships a new one every few months. This project
-> targets **Expo SDK 57** (React Native 0.86, React 19.2) in `package.json`, but by
-> the time you read this, your installed Expo Go app may be on a newer SDK. If you see
-> an "incompatible SDK" error on launch: check your Expo Go app's SDK version (shown
-> on its settings/about screen), change the `"expo"` version in `package.json` to
-> match it, then run `npx expo install --fix` again — that command rewrites every
-> other Expo-managed dependency (expo-location, expo-local-authentication,
-> expo-secure-store, react, react-native, react-native-screens,
-> react-native-safe-area-context, react-native-svg, react-native-maps) to the exact
-> versions that SDK expects, so you never need to hand-pick those version numbers.
+---
 
-Then press `i` (iOS simulator, Mac only), `a` (Android emulator), or scan the
-QR code with the **Expo Go** app on your phone.
+## Overview
 
-**Demo login:** Employee Code `EMP1001`, Password `password123`
+FootPro is a production-ready attendance management platform for organizations with multiple office locations. It enforces location-based punch-in/out using GPS geofencing, optionally requiring biometric authentication, and provides a web-based admin console for super admins to manage settings, review activity, and assign employees to offices.
 
-## What's real vs mocked
+---
 
-| Layer | Status |
+## Features
+
+### Employee Mobile App
+- 🔐 **Secure login** with JWT session management and auto-logout on token expiry
+- 📍 **GPS Geofencing** — punch-in only allowed within configured office radius
+- 👆 **Biometric authentication** — Face ID / Fingerprint verification before punch
+- 🕐 **Real-time shift info** — current shift times, punch status, break tracking
+- 📊 **Dashboard** — punctuality score, weekly attendance overview
+- 🔄 **Pull-to-refresh** — live status updates
+
+### Admin Web Console
+- 📋 **Dashboard** — today's overview: punched-in count, late punches, absences, with-permission
+- 👥 **Recent activity table** — all employee punch events with status badges
+- 🏢 **Office assignment** — assign employees to offices from the activity table
+- ⚙️ **Settings** — configure GPS coordinates, geofence radius, shift times per office
+- 📤 **CSV export** — download attendance report for any date
+- ➕ **Add new offices** — create office locations inline
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
 |---|---|
-| UI, navigation, forms, state management | Fully implemented |
-| Geofence distance/accuracy math (`src/services/locationService.ts`, `src/utils/geo.ts`) | Fully implemented, real math, unit tested |
-| Device GPS + biometric calls (`expo-location`, `expo-local-authentication`) | Real Expo APIs — will actually prompt for permission/biometrics on a real device or dev build (Expo Go has limited biometric support; a Development Build is recommended for full biometric testing) |
-| Auth, locations, shifts, attendance, dashboard data | **Mocked** — see `src/features/*/*Repository.ts`. Each repository is defined against an interface (`IAuthRepository`, `ILocationRepository`, etc.) so swapping in real HTTP calls later means writing one new class per interface and changing one line where it's exported — no other file changes. |
+| Framework | Expo SDK 57 (React Native 0.86, React 19.2) |
+| Language | TypeScript 6 |
+| Navigation | React Navigation 6 (Native Stack + Bottom Tabs) |
+| State — Server | TanStack Query v5 |
+| State — Global | Zustand |
+| Forms | React Hook Form + Zod |
+| Styling | NativeWind v4 (Tailwind CSS for React Native) |
+| GPS | expo-location |
+| Biometrics | expo-local-authentication |
+| Secure Storage | expo-secure-store |
+| Build & Deploy | EAS Build / EAS Submit |
 
-## Dummy location data
+---
 
-Three fulfillment centers with real-world coordinates and distinct radii,
-in `src/features/location/mockLocations.ts`:
-
-- **TVM** — Trivandrum (8.5241, 76.9366), 50m radius, 4 shifts (Morning/General/Evening/Night)
-- **CHN** — Chennai (13.0827, 80.2707), 100m radius, General shift 09:00–18:00
-- **BLR** — Bengaluru (12.9716, 77.5946), 75m radius, General shift 08:30–17:30
-
-The demo employee (`EMP-1001`) is assigned to TVM + CHN. Since the simulator/emulator's
-GPS won't actually be at those coordinates, the dashboard will correctly show
-"You are outside office radius." — that's the geofence logic working as
-designed. To test the "inside radius" path:
-- **iOS Simulator:** Debug menu → Location → Custom Location → enter `8.5241, 76.9366`
-- **Android Emulator:** Extended controls (`...`) → Location → set the same coordinates → Send
-
-## Project structure
+## Project Structure
 
 ```
 src/
-  api/            # TanStack QueryClient setup
-  components/     # reusable presentational components (common/, dashboard/)
-  constants/      # theme tokens, centralized error messages
-  features/       # one folder per domain: auth, location, shifts, attendance, dashboard, profile
-                  #   each has: mock*.ts (dummy data), *Repository.ts (interface + mock impl), use*.ts (hooks)
-  navigation/     # React Navigation stack + tab navigators, typed route params
-  screens/        # thin screen components that wire hooks -> presentational components
-  services/       # locationService (geofence math), biometricService
-  store/          # Zustand session store
-  storage/        # SecureStore wrapper
-  types/          # all domain TypeScript interfaces
-  models/         # re-exports types/ (reserved for DTO mapping once a real API exists)
-  validation/     # Zod schemas
-  __tests__/      # Jest unit tests (distance/geofence boundaries, attendance state machine)
+├── api/                  # Authenticated fetch client (authFetch), base URL config
+├── components/
+│   ├── admin/            # Admin-specific components (GeofenceRow, AssignOfficeModal, AdminShell…)
+│   ├── common/           # Shared UI primitives (Card, PrimaryButton…)
+│   ├── dashboard/        # Employee dashboard widgets
+│   └── ui/               # Global UI (Toast system)
+├── constants/            # Design tokens (theme), error codes & messages
+├── features/
+│   ├── admin/            # Admin repository, hooks (settings, dashboard, office assignment)
+│   ├── attendance/       # Punch repository, attendance hooks
+│   ├── auth/             # Login, session restore, useAuth hook
+│   ├── dashboard/        # Employee dashboard data hooks
+│   └── location/         # Location validation hook, authorized locations repository
+├── navigation/           # RootNavigator, MainTabNavigator, typed route params
+├── screens/
+│   ├── admin/            # AdminDashboardScreen, AdminSettingsScreen
+│   ├── auth/             # LoginScreen
+│   └── dashboard/        # DashboardScreen (employee)
+├── services/             # locationService (geofence math + GPS retry), biometricService
+├── store/                # Zustand: sessionStore, toastStore
+├── storage/              # SecureStore wrapper (token persistence)
+├── types/                # Domain TypeScript interfaces (Employee, Attendance, CenterSettings…)
+├── utils/                # geo.ts (Haversine distance), roles, toast helpers
+└── validation/           # Zod schemas (login, admin settings)
 ```
 
-> **Known issue on SDK 57:** `jest-expo@57.0.0` has a reported peer-dependency
-> mismatch against `react-native@0.86.x` (declares a peer on an older
-> `@react-native/jest-preset`), which can make `npm install` fail with an
-> `ERESOLVE` error. If that happens, install with
-> `npm install --legacy-peer-deps`, or check the Expo GitHub repo for a
-> patched `jest-expo` version before installing.
->
-> **Also on SDK 57:** `react-test-renderer` is pinned in `package.json` to
-> `19.2.3` — matching the project's `react` version exactly. Without that
-> pin, npm can resolve `react-test-renderer` to a newer version (e.g.
-> 19.3.0) whose own peer requirement conflicts with the React version
-> Expo SDK 57 bundles, causing an `ERESOLVE` error. If you bump `react` for
-> a future SDK, bump `react-test-renderer` to the identical version at the
-> same time.
+---
 
-## Running tests
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+
+- Expo CLI (`npm install -g expo-cli`)
+- iOS: Xcode (Mac only) / Android: Android Studio
+
+### Install & Run
+
+```bash
+npm install
+npx expo start
+```
+
+| Key | Action |
+|---|---|
+| `i` | Open iOS Simulator (Mac only) |
+| `a` | Open Android Emulator |
+| `w` | Open in browser (web/admin console) |
+| Scan QR | Open in Expo Go on your phone |
+
+---
+
+## Environment Configuration
+
+Create a `.env.local` file in the project root:
+
+```env
+EXPO_PUBLIC_API_BASE_URL=https://your-api-server.com
+```
+
+> The API base URL is read by `src/config/env.ts`. All authenticated requests automatically attach the stored JWT as a `Bearer` token via `src/api/apiClient.ts`.
+
+---
+
+## Building for Distribution
+
+### Android — APK (Ad Hoc)
+
+```bash
+eas build -p android --profile preview
+```
+
+Produces a shareable `.apk` file installable on any Android device.
+
+### iOS — Ad Hoc (up to 100 devices)
+
+```bash
+# Step 1: Register test devices (scan QR on each iPhone)
+eas device:create
+
+# Step 2: Build signed .ipa
+eas build -p ios --profile preview
+```
+
+Testers install directly from the EAS install link — no App Store required.
+
+### Web — Custom Domain
+
+```bash
+# For admin.attendanceui.com (root domain)
+node scripts/build-web.js root
+
+# For app.footpro.in/attendanceui/ (sub-path)
+node scripts/build-web.js domain
+
+# For GitHub Pages (chandrubanu.github.io/Reactnativeapp/)
+node scripts/build-web.js github
+```
+
+Upload the contents of the generated `dist-domain/` or `dist/` folder to your web server.
+
+### Production (App Store / Play Store)
+
+```bash
+eas build -p ios --profile production
+eas build -p android --profile production
+eas submit -p ios
+eas submit -p android
+```
+
+---
+
+## Deployment URLs
+
+| Target | URL |
+|---|---|
+| Admin Web (GitHub Pages) | https://chandrubanu.github.io/Reactnativeapp/ |
+| Admin Web (Custom Domain) | https://admin.attendanceui.com |
+
+---
+
+## Key Architectural Decisions
+
+### Auth & Session
+- JWT stored in `expo-secure-store` (encrypted on-device)
+- Auto-logout on `401` — `apiClient.ts` calls `clearSession()` on any unauthorized response, causing `RootNavigator` to swap to Login immediately without manual navigation
+
+### GPS Geofencing
+- Up to 3 GPS samples taken with retry (1.2 s apart) to improve indoor accuracy
+- Accuracy warnings shown in UI but do **not** block punch — coordinates decide `isInside`
+- Reported accuracy is capped at 100 m in the punch payload to prevent server-side accuracy gates from rejecting valid indoor punches
+
+### Role-Based Access
+- `isSuperAdmin()` checked in both `RootNavigator` (route guard) and individual screens (defence-in-depth)
+- Web platform auto-routes super admins to the Admin Console; mobile shows the employee dashboard
+
+### Toast Notifications
+- Global Zustand-powered toast system (`src/store/toastStore.ts`)
+- Imperative API: `toast.success()` / `toast.error()` callable from repositories and hooks
+- Auto-dismisses after 4 s with slide-in/fade animation; works on both web and mobile
+
+---
+
+## Running Tests
 
 ```bash
 npm test
 ```
 
-Covers: distance calculation accuracy, the 50m/100m/75m geofence boundary
-per center, GPS-accuracy rejection, multi-location "nearest center" logic,
-inactive-location handling, and every attendance state transition
-(including rejected duplicate/invalid punches).
+Covers geofence boundary math, Haversine distance accuracy, multi-location nearest-center selection, inactive location handling, and all attendance state machine transitions.
 
-## Swapping mocks for a real backend
+---
 
-Each feature folder's `*Repository.ts` file exports one object implementing
-an interface, e.g.:
+## License
 
-```ts
-export const authRepository: IAuthRepository = new MockAuthRepository();
-```
-
-To connect a real API, write `HttpAuthRepository implements IAuthRepository`
-in the same file (or a sibling `authRepository.http.ts`), point `src/api/`
-at your real base URL + fetch/axios client, and change that one line to
-`new HttpAuthRepository()`. No screens, hooks, or components need to change,
-because they only ever depend on the interface.
-
-## Known gaps / intentionally out of scope for this drop
-
-- Admin configuration **screens** (types/models for `FulfillmentCenterConfig`
-  and `AttendancePolicyConfig` are defined in `src/types/admin.ts`, but no
-  UI consumes them yet — natural next feature to build).
-- Leave and Schedule screens are stubs (`src/screens/leave`, `src/screens/schedule`) —
-  `src/types/leave.ts` and `src/features/shifts` are ready to back them.
-- react-native-maps is a listed dependency (for a future "Set Current Location"
-  admin map screen) but no map screen is wired up yet.
-- No production build / EAS config yet (that's Phase 14 territory).
+Private — All rights reserved © FootPro
