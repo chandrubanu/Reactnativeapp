@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AdminDashboardRepository } from './AdminDashboardRepository';
 import { useSessionStore } from '../../store/sessionStore';
 import { CenterSettings } from '../../types/admin';
@@ -34,12 +34,13 @@ export function useSaveCenterSettings() {
 
 
 
-export function useGetAllActivities(todayDate: string) {
+export function useGetAllActivities(todayDate: string, page = 0, size = 10) {
   const employee = useSessionStore((s) => s.employee);
   return useQuery({
-    queryKey: ['admingetAllRecentActivities'],
-    queryFn: () => AdminDashboardRepository.getAllRecentActivities(todayDate),
+    queryKey: ['admingetAllRecentActivities', todayDate, page, size],
+    queryFn: () => AdminDashboardRepository.getAllRecentActivities(todayDate, page, size),
     enabled: isSuperAdmin(employee), // never even fire the request for non-admins
+    placeholderData: keepPreviousData,
   });
 }
 

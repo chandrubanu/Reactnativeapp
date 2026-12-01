@@ -1,4 +1,4 @@
-import { CenterSettings, RecentActivities, AdminDashboardCards, DashboardResponse } from '../../types/admin';
+import { CenterSettings, RecentActivities, PaginatedRecentActivities, AdminDashboardCards, DashboardResponse } from '../../types/admin';
 import { ShiftTemplate } from '../../types/shift';
 import { Employee } from '../../types/employee';
 import { AppError, AppErrorCode } from '../../constants/errors';
@@ -18,7 +18,7 @@ export interface IAdminDashboardRepository {
   getAllShifts(): Promise<ShiftTemplate[]>;
   getShiftsForCenter(centerId: string): Promise<ShiftTemplate[]>;
   getShiftById(shiftId: string): Promise<ShiftTemplate | null>;
-  getAllRecentActivities(todayDate: string): Promise<RecentActivities[]>;
+  getAllRecentActivities(todayDate: string, page?: number, size?: number): Promise<PaginatedRecentActivities>;
   /** Download attendance CSV for the given office + date. Triggers a browser file download. */
   exportAttendanceCsv(officeId: string, date: string, month: number, year: number, search?: string): Promise<void>;
   /** Assign an employee to an office — POST /api/admin/employees/:employeeId/office */
@@ -132,14 +132,19 @@ class MockAdminDashboardRepository implements IAdminDashboardRepository {
 
   //new values
 
-  async getAllRecentActivities(todayDate: string): Promise<RecentActivities[]> {
-    const response: any = await authFetch<RecentActivities>(`/api/admin/activity?date=${todayDate}&page=0&size=10`);
+  async getAllRecentActivities(
+    todayDate: string,
+    page = 0,
+    size = 10,
+  ): Promise<PaginatedRecentActivities> {
+    const response: any = await authFetch<any>(
+      `/api/admin/activity?date=${encodeURIComponent(todayDate)}&page=${page}&size=${size}`,
+    );
     if (!response || !Array.isArray(response.items)) {
       throw new Error('Failed to fetch recent activities');
     }
-    const users = response.items;
 
-    return users.map((user: any) => ({
+    const items: RecentActivities[] = response.items.map((user: any) => ({
       officeId: user.officeId,
       id: String(user.employeeId),
       name: user.employeeName,
@@ -148,6 +153,14 @@ class MockAdminDashboardRepository implements IAdminDashboardRepository {
       punchIn: formatDateTime(user.punchInTime),
       department: user.department,
     }));
+
+    return {
+      items,
+      page: typeof response.page === 'number' ? response.page : page,
+      size: typeof response.size === 'number' ? response.size : size,
+      totalItems: typeof response.totalItems === 'number' ? response.totalItems : items.length,
+      totalPages: typeof response.totalPages === 'number' ? response.totalPages : 1,
+    };
   }
   async getDashboardCount(dateLabel: string): Promise<DashboardResponse> {
     const response = await authFetch<DashboardResponse>(

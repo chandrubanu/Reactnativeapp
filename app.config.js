@@ -12,6 +12,7 @@ const baseUrl = process.env.BASE_URL !== undefined
 
 module.exports = {
   expo: {
+    owner: "banuchandar93",
     name: 'FootPro',
     icon: './assets/icon.png',
     backgroundColor: '#0b0b10',

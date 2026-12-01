@@ -53,6 +53,14 @@ export interface RecentActivities {
 
 }
 
+export interface PaginatedRecentActivities {
+  items: RecentActivities[];
+  page: number;
+  size: number;
+  totalItems: number;
+  totalPages: number;
+}
+
 export interface AdminDashboardCards {
   title: string, count: number, icon: keyof typeof Octicons.glyphMap; percentage: string, color: keyof typeof colors
 }
