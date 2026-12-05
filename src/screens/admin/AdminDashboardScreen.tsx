@@ -44,7 +44,7 @@ function DashboardContent() {
   const [selectedMonth, setSelectedMonth] = useState<MonthOption>(MONTH_OPTIONS[0]);
 
   const triggerExport = (opt?: MonthOption) => {
-    const officeId = employee?.office?.centerId;
+    const officeId = employee?.offices[0]?.centerId;
     if (!officeId) {
       toast.error('No office assigned', 'Cannot export — please assign an office first.');
       return;
