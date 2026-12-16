@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { ALLOW_FAKE_GPS } from '../config/env';
 import { AppError, AppErrorCode } from '../constants/errors';
 import { distanceInMeters } from '../utils/geo';
 import { OfficeLocation, LocationValidationResult, DeviceLocationSample } from '../types/location';
@@ -63,11 +64,15 @@ async function getCurrentSample(): Promise<DeviceLocationSample> {
 function validateAgainstLocations(
   sample: DeviceLocationSample,
   authorizedLocations: OfficeLocation[],
+  options: { allowFakeGps?: boolean } = {},
 ): LocationValidationResult {
-  // Reject immediately if the OS signals a mock/spoofed provider.
-  // Android sets `mocked: true` for any app using a fake-location provider;
-  // the backend should apply its own server-side checks for iOS.
-  if (sample.isMockLocation) {
+  const allowFakeGps = options.allowFakeGps ?? ALLOW_FAKE_GPS;
+
+  // Reject immediately if the OS signals a mock/spoofed provider (unless
+  // explicitly allowed for development). Android sets `mocked: true` for any
+  // app using a fake-location provider; the backend should apply its own
+  // server-side checks for iOS.
+  if (sample.isMockLocation && !allowFakeGps) {
     return {
       isInside: false,
       isAccuracyAcceptable: null,

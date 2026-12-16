@@ -23,12 +23,12 @@ import { Platform } from 'react-native';
  * ──────────────────────────────────────────────────────────────────────────
  */
 
-const PHYSICAL_DEVICE_IP = '10.216.137.85'; // ← update if your WiFi IP changes
+const PHYSICAL_DEVICE_IP = '10.140.9.85'; // ← update if your WiFi IP changes
 
 function resolveBaseUrl(): string {
   // Expo exposes EXPO_PUBLIC_* vars at build time via process.env
-  const fromEnv = process.env.EXPO_PUBLIC_API_BASE_URL;
-  if (fromEnv) return fromEnv;
+  // const fromEnv = process.env.EXPO_PUBLIC_API_BASE_URL;
+  // if (fromEnv) return fromEnv;
 
   // Fallback: platform-based defaults (no env var set)
   if (Platform.OS === 'web') {
@@ -44,3 +44,12 @@ function resolveBaseUrl(): string {
 }
 
 export const BASE_URL = resolveBaseUrl();
+
+/**
+ * Allow mock / fake GPS providers during development.
+ * Automatically enabled when `__DEV__` is true (Metro / local dev builds)
+ * or when `EXPO_PUBLIC_ALLOW_FAKE_GPS=true` is explicitly set (e.g. preview APKs).
+ */
+export const ALLOW_FAKE_GPS =
+  (typeof __DEV__ !== 'undefined' && __DEV__) ||
+  process.env.EXPO_PUBLIC_ALLOW_FAKE_GPS === 'true';

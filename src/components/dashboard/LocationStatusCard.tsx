@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { ALLOW_FAKE_GPS } from '../../config/env';
 import { colors, spacing, typography } from '../../constants/theme';
 import { LocationValidationResult } from '../../types/location';
 
@@ -34,7 +35,7 @@ export function LocationStatusCard({ isChecking, result, errorMessage }: Locatio
 
   if (!result) return null;
 
-  if (result.isMockLocation) {
+  if (result.isMockLocation && !ALLOW_FAKE_GPS) {
     return (
       <View style={[styles.container, styles.warn]}>
         <Text style={styles.warnText}>⚠️ Fake location detected.</Text>
@@ -57,6 +58,10 @@ export function LocationStatusCard({ isChecking, result, errorMessage }: Locatio
   //   );
   // }
 
+  const mockNotice = result.isMockLocation ? (
+    <Text style={styles.accuracyWarn}>⚠️ Fake GPS accepted (development mode).</Text>
+  ) : null;
+
   if (result.isInside) {
     return (
       <View style={[styles.container, styles.ok]}>
@@ -69,6 +74,7 @@ export function LocationStatusCard({ isChecking, result, errorMessage }: Locatio
             ⚠️ GPS accuracy is low ({formatDistance(result.accuracyMeters)}m). You can still punch in.
           </Text>
         )}
+        {mockNotice}
       </View>
     );
   }
@@ -82,6 +88,7 @@ export function LocationStatusCard({ isChecking, result, errorMessage }: Locatio
           {result.allowedRadiusMeters}m)
         </Text>
       ) : null}
+      {mockNotice}
     </View>
   );
 }
