@@ -103,4 +103,24 @@ describe('locationService.validateAgainstLocations — geofence boundary', () =>
     const result = locationService.validateAgainstLocations(sampleAt(0), [inactiveCenter]);
     expect(result.isInside).toBe(false);
   });
+
+  it('rejects mock/fake GPS locations when allowFakeGps is false', () => {
+    const mockSample: DeviceLocationSample = { ...sampleAt(10), isMockLocation: true };
+    const result = locationService.validateAgainstLocations(mockSample, [BASE_LOCATION], {
+      allowFakeGps: false,
+    });
+    expect(result.isInside).toBe(false);
+    expect(result.isMockLocation).toBe(true);
+    expect(result.centerId).toBeNull();
+  });
+
+  it('accepts mock/fake GPS locations and checks geofence when allowFakeGps is true', () => {
+    const mockSample: DeviceLocationSample = { ...sampleAt(10), isMockLocation: true };
+    const result = locationService.validateAgainstLocations(mockSample, [BASE_LOCATION], {
+      allowFakeGps: true,
+    });
+    expect(result.isInside).toBe(true);
+    expect(result.isMockLocation).toBe(true);
+    expect(result.centerId).toBe(BASE_LOCATION.centerId);
+  });
 });
