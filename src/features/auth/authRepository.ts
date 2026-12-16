@@ -82,6 +82,8 @@ interface MeApiResponse {
 // Helper: unified fetch wrapper with AppError normalisation
 // ---------------------------------------------------------------------------
 
+const LOGIN_PATH = '/api/auth/login';
+
 async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
@@ -89,22 +91,40 @@ async function apiFetch<T>(
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}${path}`, {
+      ...options,
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        ...(options.headers ?? {}),
+        ...(options.headers as Record<string, string> | undefined),
       },
-      ...options,
     });
   } catch {
     // Network failure (no connectivity, DNS, CORS, etc.)
     throw new AppError(AppErrorCode.NETWORK_ERROR);
   }
 
-  if (response.status === 401) {
-    throw new AppError(AppErrorCode.SERVER_ERROR, 'Invalid username or password.');
+  // Login only: show the API's `detail` message exactly as returned
+  if (!response.ok && path === LOGIN_PATH) {
+    let detail: string | undefined;
+    try {
+      const body = await response.json();
+      detail = body?.detail;
+    } catch {
+      // body wasn't JSON
+    }
+
+    const code =
+      response.status === 409
+        ? AppErrorCode.DEVICE_LOCKED
+        : AppErrorCode.SERVER_ERROR;
+
+    throw new AppError(code, detail);
   }
 
+  // ---- All other endpoints (e.g. /api/employees/me) ----
+  if (response.status === 401) {
+    throw new AppError(AppErrorCode.SERVER_ERROR, 'Your session has expired. Please log in again.');
+  }
   if (response.status === 403) {
     throw new AppError(AppErrorCode.FORBIDDEN);
   }
@@ -112,17 +132,19 @@ async function apiFetch<T>(
     throw new AppError(AppErrorCode.DEVICE_LOCKED);
   }
   if (!response.ok) {
-    // Try to extract a backend-provided message; fall back to generic SERVER_ERROR.
     let serverMessage: string | undefined;
     try {
       const body = await response.json();
-      serverMessage = body?.message ?? body?.error;
+      serverMessage = body?.detail ?? body?.message ?? body?.error;
     } catch {
       // ignore JSON parse failure
     }
     throw new AppError(AppErrorCode.SERVER_ERROR, serverMessage);
   }
 
+  if (response.status === 204 || response.status === 205) {
+    return undefined as T;
+  }
   return response.json() as Promise<T>;
 }
 
